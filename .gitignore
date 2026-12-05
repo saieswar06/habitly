@@ -1,0 +1,11 @@
+node_modules/
+.gradle/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+*.log
+.DS_Store
+.env
+.env.local
+android/app/debug.keystore

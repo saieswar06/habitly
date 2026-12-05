@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "Habitly",
+    "slug": "habitly-mobile",
+    "version": "1.0.0",
+    "scheme": "habitly",
+    "icon": "./assets/icon.png",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#121212",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#1DB954",
+          "defaultChannel": "habit-alarms",
+          "sounds": [
+            "./assets/sounds/alarm_classic.wav",
+            "./assets/sounds/alarm_chime.wav",
+            "./assets/sounds/alarm_pulse.wav",
+            "./assets/sounds/alarm_sunrise.wav"
+          ]
+        }
+      ],
+      "expo-audio",
+      "expo-asset"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.habitly.mobile"
+    },
+    "android": {
+      "package": "app.habitly.mobile",
+      "permissions": [
+        "SCHEDULE_EXACT_ALARM",
+        "USE_EXACT_ALARM",
+        "VIBRATE"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#121212"
+      }
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "Habitly",
+      "themeColor": "#1DB954",
+      "backgroundColor": "#F7F7F7",
+      "favicon": "./assets/favicon.png"
+    }
+  }
+}
