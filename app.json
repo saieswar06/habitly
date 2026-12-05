@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "scheme": "habitly",
     "icon": "./assets/icon.png",
+    "primaryColor": "#1DB954",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "platforms": [
