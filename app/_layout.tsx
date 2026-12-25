@@ -92,6 +92,7 @@ function RootNavigator() {
           <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="habit/[id]/index" />
           <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="alarm/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="+not-found" />
         </Stack>
       </View>

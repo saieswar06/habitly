@@ -69,6 +69,7 @@ export function AlarmEditor({
   const {
     granted,
     canAskAgain,
+    platformAlarmGranted,
     setup,
     request: requestPermission,
     openSettings
@@ -84,8 +85,9 @@ export function AlarmEditor({
         ? String(repeatIntervalMinutes / 60)
         : '';
 
-  const blocked = supported && !granted && !canAskAgain;
-  const needsSetup = supported && granted && setup.length > 0;
+  const blocked = supported && !granted && !canAskAgain && !platformAlarmGranted;
+  const setupItems = setup.filter((item) => item.id !== 'notifications');
+  const needsSetup = supported && (granted || platformAlarmGranted) && setupItems.length > 0;
 
   const enable = async (): Promise<void> => {
     if (!supported) return;
@@ -167,7 +169,9 @@ export function AlarmEditor({
         <View style={styles.headerCopy}>
           <AppText variant="heading">Alarm</AppText>
           <AppText variant="caption" tone="textMuted">
-            {value ? alarmSummary(value) : 'A full-screen reminder on the days you choose.'}
+            {value
+              ? alarmSummary(value)
+              : 'A timed habit alarm. Habitly will guide you through the system access it needs.'}
           </AppText>
         </View>
         <Switch
@@ -304,23 +308,25 @@ export function AlarmEditor({
         </View>
       ) : null}
 
-      {needsSetup ? (
-        <GlassSurface tone="elevated" style={styles.setupNotice}>
-          <View style={styles.setupCopy}>
-            <AppText variant="bodyStrong">One last alarm setting</AppText>
-            <AppText variant="caption" tone="textMuted">
-              Allow exact alarms so reminders ring on time, even when your phone is locked.
-            </AppText>
-          </View>
-          <Button
-            label="Allow exact alarms"
-            icon="timer-outline"
-            variant="secondary"
-            compact
-            onPress={() => void openSettings('alarms')}
-          />
-        </GlassSurface>
-      ) : null}
+      {needsSetup
+        ? setupItems.map((item) => (
+            <GlassSurface key={item.id} tone="elevated" style={styles.setupNotice}>
+              <View style={styles.setupCopy}>
+                <AppText variant="bodyStrong">{item.title}</AppText>
+                <AppText variant="caption" tone="textMuted">
+                  {item.description}
+                </AppText>
+              </View>
+              <Button
+                label={item.actionLabel}
+                icon={item.id === 'alarms' ? 'timer-outline' : 'open-outline'}
+                variant="secondary"
+                compact
+                onPress={() => void openSettings(item.id)}
+              />
+            </GlassSurface>
+          ))
+        : null}
     </View>
   );
 }

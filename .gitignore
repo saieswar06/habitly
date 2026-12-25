@@ -9,3 +9,25 @@ web-build/
 .env
 .env.local
 android/app/debug.keystore
+# Dependencies
+node_modules/
+
+# Expo
+.expo/
+dist/
+
+# Android generated files
+**/build/
+**/.gradle/
+**/.cxx/
+
+# iOS generated files
+ios/Pods/
+
+# Logs
+*.log
+
+# Environment files
+.env
+.env.*
+!.env.example

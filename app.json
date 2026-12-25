@@ -39,17 +39,21 @@
         }
       ],
       "expo-audio",
-      "expo-asset"
+      "expo-asset",
+      "./plugins/with-habitly-alarm"
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "app.habitly.mobile"
+      "bundleIdentifier": "app.habitly.mobile",
+      "infoPlist": {
+        "NSAlarmKitUsageDescription": "Habitly uses alarms to ring for the habit times you choose."
+      }
     },
     "android": {
       "package": "app.habitly.mobile",
       "permissions": [
         "SCHEDULE_EXACT_ALARM",
-        "USE_EXACT_ALARM",
+        "USE_FULL_SCREEN_INTENT",
         "VIBRATE"
       ],
       "adaptiveIcon": {

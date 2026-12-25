@@ -1,6 +1,16 @@
 import { Linking, Platform } from 'react-native';
-import type { Alarm, AlarmSoundId, Habit } from '../types';
+import { DEFAULT_ALARM_SOUND, type Alarm, type AlarmSoundId, type Habit } from '../types';
 import { alarmFingerprint, alarmNotificationBody, alarmRepeatTimes, occursOn, parseAlarmTime } from '../utils/alarm';
+import {
+  cancelNativeAlarms,
+  fullScreenAlarmAllowed,
+  nativeAlarmAuthorizationGranted,
+  nativeAlarmsAvailable,
+  nativeScheduledAlarmCount,
+  openFullScreenAlarmSettings,
+  requestNativeAlarmAuthorization,
+  syncNativeAlarms
+} from './nativeAlarms';
 import {
   ALARM_SOUNDS,
   ALARM_SYSTEM_CHANNEL_ID,
@@ -29,13 +39,15 @@ export interface AlarmPermissionState {
   granted: boolean;
   canAskAgain: boolean;
   exactAlarmGranted: boolean;
+  platformAlarmGranted: boolean;
 }
 
 const unsupported: AlarmPermissionState = {
   supported: false,
   granted: false,
   canAskAgain: false,
-  exactAlarmGranted: false
+  exactAlarmGranted: false,
+  platformAlarmGranted: false
 };
 
 let modulePromise: Promise<NotificationsModule | null> | null = null;
@@ -148,7 +160,17 @@ export async function getAlarmPermission(): Promise<AlarmPermissionState> {
     const exactAlarmGranted = needsExactAlarmAccess()
       ? (await notifications.getExactAlarmPermissionsAsync().catch(() => ({ granted: false }))).granted
       : true;
-    return { supported: true, granted: status.granted, canAskAgain: status.canAskAgain, exactAlarmGranted };
+    const platformAlarmGranted =
+      Platform.OS === 'ios' && nativeAlarmsAvailable()
+        ? (await nativeAlarmAuthorizationGranted()) === true
+        : false;
+    return {
+      supported: true,
+      granted: status.granted,
+      canAskAgain: status.canAskAgain,
+      exactAlarmGranted,
+      platformAlarmGranted
+    };
   } catch {
     return unsupported;
   }
@@ -161,6 +183,10 @@ export async function requestAlarmPermission(): Promise<AlarmPermissionState> {
     const status = await notifications.requestPermissionsAsync({
       ios: { allowAlert: true, allowSound: true, allowBadge: false }
     });
+    const platformAlarmGranted =
+      Platform.OS === 'ios' && nativeAlarmsAvailable()
+        ? await requestNativeAlarmAuthorization()
+        : false;
     let exactAlarmGranted = true;
     if (status.granted && needsExactAlarmAccess()) {
       try {
@@ -173,14 +199,20 @@ export async function requestAlarmPermission(): Promise<AlarmPermissionState> {
         exactAlarmGranted = false;
       }
     }
-    return { supported: true, granted: status.granted, canAskAgain: status.canAskAgain, exactAlarmGranted };
+    return {
+      supported: true,
+      granted: status.granted,
+      canAskAgain: status.canAskAgain,
+      exactAlarmGranted,
+      platformAlarmGranted
+    };
   } catch {
     return unsupported;
   }
 }
 
 export interface AlarmSetupItem {
-  id: 'notifications' | 'alarms';
+  id: 'notifications' | 'alarms' | 'fullScreen';
   title: string;
   description: string;
   actionLabel: string;
@@ -214,12 +246,45 @@ export async function getAlarmSetup(): Promise<AlarmSetupItem[]> {
     }
   }
 
+  if (Platform.OS === 'android' && typeof Platform.Version === 'number' && Platform.Version >= 34) {
+    if (fullScreenAlarmAllowed() === false) {
+      items.push({
+        id: 'fullScreen',
+        title: 'Allow full-screen alarm screen',
+        description: 'Lets Android show the ringing habit screen over the lock screen when allowed by your device.',
+        actionLabel: 'Allow'
+      });
+    }
+  }
+
+  if (Platform.OS === 'ios' && nativeAlarmsAvailable()) {
+    const authorized = await nativeAlarmAuthorizationGranted();
+    if (authorized === false) {
+      items.push({
+        id: 'alarms',
+        title: 'Allow Habitly alarms',
+        description: 'Authorize AlarmKit so iPhone can show its system alarm screen and ring for your habits.',
+        actionLabel: 'Allow'
+      });
+    }
+  }
+
   return items;
 }
 
-export async function openAlarmSystemSettings(target: 'notifications' | 'alarms'): Promise<void> {
+export async function openAlarmSystemSettings(target: 'notifications' | 'alarms' | 'fullScreen'): Promise<void> {
   if (target === 'notifications') {
     await Linking.openSettings().catch(() => undefined);
+    return;
+  }
+
+  if (target === 'fullScreen') {
+    openFullScreenAlarmSettings();
+    return;
+  }
+
+  if (Platform.OS === 'ios' && nativeAlarmsAvailable()) {
+    await requestNativeAlarmAuthorization();
     return;
   }
 
@@ -344,7 +409,29 @@ export async function syncHabitAlarms(habits: Habit[]): Promise<number> {
   if (!notifications) return 0;
 
   const permission = await getAlarmPermission();
-  const planned = permission.granted ? plannedTriggers(habits) : [];
+  const allPlanned = plannedTriggers(habits);
+  const nativePlanned = Platform.OS === 'ios' || permission.granted ? allPlanned : [];
+  const nativeScheduled = await syncNativeAlarms(
+    nativePlanned.map(({ identifier, habit, weekday, time }) => ({
+      identifier,
+      habitId: habit.id,
+      title: habit.name,
+      weekday,
+      time,
+      sound: habit.alarm?.sound ?? DEFAULT_ALARM_SOUND
+    }))
+  );
+  if (nativeScheduled === true) {
+    const ours = (await scheduledIdentifiers(notifications)).filter((identifier) =>
+      identifier.startsWith(ALARM_ID_PREFIX)
+    );
+    await Promise.all(
+      ours.map((identifier) => notifications.cancelScheduledNotificationAsync(identifier).catch(() => undefined))
+    );
+    return nativePlanned.length;
+  }
+
+  const planned = permission.granted ? allPlanned : [];
   const desired = new Map(planned.map((entry) => [entry.identifier, alarmFingerprint(entry.alarm)]));
 
   const ours = (await scheduledRequests(notifications)).filter((request) =>
@@ -372,6 +459,7 @@ export async function syncHabitAlarms(habits: Habit[]): Promise<number> {
 }
 
 export async function clearHabitAlarms(): Promise<void> {
+  await cancelNativeAlarms();
   const notifications = await loadModule();
   if (!notifications) return;
 
@@ -387,6 +475,8 @@ export async function clearHabitAlarms(): Promise<void> {
 export async function countScheduledAlarms(): Promise<number> {
   const notifications = await loadModule();
   if (!notifications) return 0;
+  const nativeCount = await nativeScheduledAlarmCount();
+  if (nativeCount !== null && nativeCount > 0) return nativeCount;
   const identifiers = await scheduledIdentifiers(notifications);
   return identifiers.filter((identifier) => identifier.startsWith(ALARM_ID_PREFIX)).length;
 }

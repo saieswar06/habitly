@@ -11,7 +11,7 @@ A premium, offline-first habit tracker for iOS, Android and web built with Expo 
 | State | Zustand 5 (single store per domain) |
 | Persistence | `@react-native-async-storage/async-storage` |
 | Charts | `react-native-svg` (no chart library) |
-| Notifications | `expo-notifications` (local habit alarms only — no push, no server) |
+| Notifications and alarms | `expo-notifications` fallback plus the local `habitly-alarm` native module |
 | Fonts | Roboto via `@expo-google-fonts/roboto` |
 | Tests | Vitest over the pure `src/utils/*` domain logic |
 
@@ -40,6 +40,7 @@ Pop-Location
 ```
 
 The APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
+The debug APK (`app:assembleDebug`) expects Metro to be running and reachable from the phone; use the release variant for a standalone install that includes the JavaScript bundle. This project currently signs release builds with the debug keystore for local testing only. Configure a private release keystore before distribution.
 
 ## Architecture
 
@@ -54,6 +55,7 @@ app/                        # expo-router routes (file based)
   habit/new.tsx             # create habit (modal)
   habit/[id]/index.tsx      # habit detail: streaks, 10-week map, alarm summary, actions
   habit/[id]/edit.tsx       # edit habit (modal)
+  alarm/[id].tsx            # ringing habit screen opened by native alarm actions
 src/
   types/                    # domain types, categories, icons, id helpers
   theme/                    # design tokens + ThemeProvider (dark/light/system)
@@ -62,8 +64,10 @@ src/
   db/storage.ts             # AsyncStorage read/write with JSON guards
   hooks/                    # useTodayKey, useHabits, useCompletionIndex, useAlarm*
   components/               # ui primitives, habits, dashboard, calendar, analytics, settings, layout
-  services/seed.ts          # optional, clearly labelled demo data
-  services/alarms.ts        # OS alarm scheduling behind a guarded expo-notifications import
+  services/alarms.ts        # permissions, native scheduling and notification fallback
+  services/nativeAlarms.ts  # bridge to the local Android and AlarmKit module
+modules/habitly-alarm/      # AlarmManager/foreground service and iOS AlarmKit module
+plugins/                    # prebuild configuration for alarm lock-screen behavior
 ```
 
 ### Domain rules
@@ -87,7 +91,7 @@ Nothing leaves the device and there is no account. `src/db/storage.ts` is the on
 | `habitly:v2:completions` | `Completion[]` — `{ id: "habitId:dateKey", habitId, dateKey, createdAt }` |
 | `habitly:v2:preferences` | `Preferences` — `displayName`, `theme`, `weekStartsOn`, `customCategories`, alarm sound defaults |
 
-`v2` is the schema version. Each read prefers its `v2` key and transparently falls back to the `v1` key, copying the payload forward the first time, so an existing install keeps its habits. The segment was deliberately not bumped when reminders were removed: `loadHabits()` drops the stale `reminders` field instead, which keeps existing data intact without a migration. Bump the segment (and migrate) whenever a shape changes, so old payloads never get parsed as new ones. Every read is guarded — malformed JSON, a missing key or a storage error falls back to `[]` / `{}` instead of crashing the app. `useHabitStore` hydrates once at launch and re-persists the whole array on each mutation; habits and completions are tiny, so a full write is cheaper and far less error-prone than diffing. `resetAll()` removes habits and completions (both schema versions) but keeps preferences, and "Load sample data" goes through the same store so demo rows are indistinguishable from, and deletable like, real ones.
+`v2` is the schema version. Each read prefers its `v2` key and transparently falls back to the `v1` key, copying the payload forward the first time, so an existing install keeps its habits. The segment was deliberately not bumped when reminders were removed: `loadHabits()` drops the stale `reminders` field instead, which keeps existing data intact without a migration. Bump the segment (and migrate) whenever a shape changes, so old payloads never get parsed as new ones. Every read is guarded — malformed JSON, a missing key or a storage error falls back to `[]` / `{}` instead of crashing the app. `useHabitStore` hydrates once at launch and re-persists the whole array on each mutation; it does not seed a habit when storage is empty. `resetAll()` removes habits and completions (both schema versions) but keeps preferences.
 
 ## Design system
 
@@ -120,10 +124,11 @@ Alarms are owned by the habit, not the app: a habit opts into interrupting you i
 - **Pure logic first.** `src/utils/alarm.ts` holds time parsing/shifting, repeat-time generation, day presets, `nextAlarmDate` and `normalizeAlarm`. It has no Expo imports, so it is fully unit-tested and the UI can render the next repeat without touching the OS.
 - **One trigger per scheduled time.** Identifiers are `habitly:alarm:<habitId>:<weekday>:<HHmm>`, so `syncHabitAlarms()` diffs the desired start/repeat times against scheduled triggers: anything no longer wanted is cancelled, missing ones are scheduled, and a trigger whose stored fingerprint (`time/days/tone/interval`, kept in the notification's `data.alarm`) no longer matches is cancelled and re-scheduled. The cap is 60 pending alarms (`MAX_ALARM_TRIGGERS`), leaving headroom below iOS's 64-notification limit.
 - **Graceful degradation.** `expo-notifications` is imported dynamically behind `alarmsSupported()`; on web, or if the module fails to load, every function no-ops and Settings explains that alarms need the native app instead of crashing the build.
-- **Delivery.** Android uses `delivery: 'alarmClock'` plus a MAX-importance channel with `bypassDnd` and `USAGE_ALARM` audio attributes; iOS uses `interruptionLevel: 'timeSensitive'` and an `ALARM_CATEGORY_ID` category with a "Mark done" action. `SCHEDULE_EXACT_ALARM` is declared in `app.json`, and the config plugin points at `assets/icon.png`.
-- **Sound.** Every habit carries its own tone. `AlarmSoundId` (`system | classic | chime | pulse | sunrise`) is validated by `normalizeAlarm`, so an unknown or missing id falls back to `DEFAULT_ALARM_SOUND` instead of an unplayable alarm. `src/utils/alarmSounds.ts` is the single registry of labels, hints and file names; the picker in the Alarm card reads it, the preview button schedules the real 10-second test alarm with the selected tone, and the habit detail prints the chosen label. `system` keeps the OS sound — iOS `defaultRingtone` (no asset) and Android `'default'`. The four bundled tones are generated WAVs in `assets/sounds/` (mono, 16-bit, 22.05 kHz, 3–4 s, under the 30 s notification limit), registered in the `expo-notifications` plugin's `sounds` array so Gradle copies them into `assets/sounds/` → `res/raw` on Android and into the Xcode resource bundle on iOS. Each tone owns an Android channel (`habit-alarms` for `system`, `habit-alarms-<id>` otherwise): a channel's sound is immutable after creation, so one channel per tone is what makes a change take effect. Re-run `npm run sounds` to regenerate the assets; `alarmSounds.test.ts` asserts the shipped files parse as WAV and stay in sync with both the registry and `app.json`.
-- **Sync and response.** `useAlarmSync()` (mounted once in `app/_layout.tsx`) re-runs on habit changes and whenever the app returns to the foreground, skipping work when the habit signature is unchanged. `useAlarmResponses()` turns a tap into a navigation to the habit, and the "Mark done" action into today's completion.
-- **Honest limits.** A full-screen alarm that loops until dismissed and works with the app killed is not reachable through `expo-notifications`: its manifest exposes no full-screen intent, only `RECEIVE_BOOT_COMPLETED` and `POST_NOTIFICATIONS`. Notification sounds must ship inside the app (`res/raw`, plugin `sounds`), and a sound picked from device storage can only be looped in-app with `expo-audio`. Exact alarms and the alarm channel only take effect in a development build or APK; Expo Go falls back to inexact delivery, and neither `defaultRingtone` nor a bundled sound is reachable before a native rebuild.
+- **Native delivery.** On Android, the local native module uses `AlarmManager.setAlarmClock`, then starts a looping foreground media-playback service and posts alarm actions (Snooze, Dismiss and Mark done). Android 12+ requires the user to grant `SCHEDULE_EXACT_ALARM`; Android 14+ may separately restrict full-screen intent access, so the ringing notification remains the fallback if the OS will not show the lock-screen screen. On iOS 26+, Habitly requests AlarmKit authorization and schedules repeating system alarms; the system owns Stop/Snooze controls, and its Open action launches Habitly's alarm screen. Older iOS versions use scheduled notifications.
+- **Permissions and fallback.** The app asks for notification access and the platform alarm access when the user enables alarms. Android uses user-granted `SCHEDULE_EXACT_ALARM`, not the restricted `USE_EXACT_ALARM`. Native scheduling falls back to `expo-notifications` if exact-alarm access or AlarmKit is unavailable. Android full-screen intent access is OS- and policy-controlled; this app continues to show an alarm notification if it is denied. Eligibility for Android full-screen intent access must be checked before Play distribution.
+- **Sound.** Every habit carries its own tone. `AlarmSoundId` (`classic | chime | pulse | sunrise`) is validated by `normalizeAlarm`, so an unknown or missing id falls back to `DEFAULT_ALARM_SOUND` instead of an unplayable alarm. `src/utils/alarmSounds.ts` is the single registry of labels, hints and file names; the picker in the Alarm card reads it, the preview button schedules the real 10-second test alarm with the selected tone, and the habit detail prints the chosen label. The four bundled tones are generated WAVs in `assets/sounds/` (mono, 16-bit, 22.05 kHz, 3–4 s, under the 30 s notification limit), registered in the `expo-notifications` plugin's `sounds` array so Gradle copies them into `res/raw` on Android and into the Xcode resource bundle on iOS. Each tone owns an Android channel (`habit-alarms-<id>`): a channel's sound is immutable after creation, so one channel per tone is what makes a change take effect. Re-run `npm run sounds` to regenerate the assets; `alarmSounds.test.ts` asserts the shipped files parse as WAV and stay in sync with both the registry and `app.json`.
+- **Sync and response.** `useAlarmSync()` (mounted once in `app/_layout.tsx`) re-runs on habit changes and whenever the app returns to the foreground. Android reschedules after boot, app updates and system time changes. Alarm taps open `/alarm/[id]`; dismissing or marking done returns to Today, and Mark done records today's completion. The native module, bundled tones and permission declarations require a fresh development or production build; Expo Go cannot exercise the native alarm experience.
+- **Sound and limits.** Native looping uses the bundled alarm presets; sounds selected from device storage are not supported by the native ringing service. Android audio continues in the foreground service even when full-screen display is unavailable, but full-screen presentation depends on Android's policy and device settings. iOS AlarmKit is available on iOS 26 and later; older iOS uses notification sound behavior and does not provide the native AlarmKit controls.
 
 ### Custom categories
 

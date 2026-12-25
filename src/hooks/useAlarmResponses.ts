@@ -42,10 +42,19 @@ export function useAlarmResponses(): void {
         const id = completionId(habitId, dateKey);
         const alreadyDone = useHabitStore.getState().completions.some((completion) => completion.id === id);
         if (!alreadyDone) useHabitStore.getState().toggleCompletion(habitId, dateKey);
+        router.replace('/');
         return;
       }
 
-      router.push(`/habit/${habitId}`);
+      if (!habit.alarm) {
+        router.push(`/habit/${habitId}`);
+        return;
+      }
+
+      router.push({
+        pathname: '/alarm/[id]',
+        params: { id: habitId, alarmId: request.identifier }
+      });
     };
 
     void (async () => {

@@ -45,7 +45,11 @@ export default function HabitDetailScreen() {
   if (!habit) {
     return (
       <Screen bottomInset={24}>
-        <IconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
+        <IconButton
+          icon="chevron-back"
+          label="Back"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
         <Card>
           <EmptyState
             icon="help-circle"
@@ -70,7 +74,11 @@ export default function HabitDetailScreen() {
   return (
     <Screen bottomInset={24}>
       <View style={styles.headerRow}>
-        <IconButton icon="chevron-back" label="Back" onPress={() => router.back()} />
+        <IconButton
+          icon="chevron-back"
+          label="Back"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
         <AppText variant="heading" numberOfLines={1} style={styles.headerTitle}>
           Habit
         </AppText>

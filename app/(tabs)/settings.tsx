@@ -93,7 +93,7 @@ export default function SettingsScreen() {
           label="Notifications"
           description={
             alarmStatus.granted
-              ? 'Allowed — alarms can ring with Habitly closed'
+              ? 'Allowed — Habitly can send scheduled alarm notifications'
               : 'Blocked — tap to allow alarm notifications'
           }
           onPress={() => {

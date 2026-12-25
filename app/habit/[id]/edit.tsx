@@ -13,6 +13,11 @@ export default function EditHabitScreen() {
   const router = useRouter();
   const habit = useHabit(id);
   const updateHabit = useHabitStore((state) => state.updateHabit);
+  const returnToHabit = (): void => {
+    if (router.canGoBack()) router.back();
+    else if (habit) router.replace(`/habit/${habit.id}`);
+    else router.replace('/');
+  };
 
   if (!habit) {
     return (
@@ -32,7 +37,7 @@ export default function EditHabitScreen() {
 
   return (
     <Screen bottomInset={24}>
-      <ModalHeader title="Edit habit" meta={habit.name} onClose={() => router.back()} />
+      <ModalHeader title="Edit habit" meta={habit.name} onClose={returnToHabit} />
       <HabitForm
         initial={habit}
         submitLabel="Save changes"
@@ -46,7 +51,7 @@ export default function EditHabitScreen() {
             frequency: input.frequency,
             alarm: normalizeAlarm(input.alarm)
           });
-          router.back();
+          returnToHabit();
         }}
       />
     </Screen>

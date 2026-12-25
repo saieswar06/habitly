@@ -7,10 +7,14 @@ import { useHabitStore } from '../../src/store/useHabitStore';
 export default function NewHabitScreen() {
   const router = useRouter();
   const createHabit = useHabitStore((state) => state.createHabit);
+  const close = (): void => {
+    if (router.canGoBack()) router.back();
+    else router.replace('/');
+  };
 
   return (
     <Screen bottomInset={24}>
-      <ModalHeader title="New habit" meta="Small enough to keep" onClose={() => router.back()} />
+      <ModalHeader title="New habit" meta="Small enough to keep" onClose={close} />
       <HabitForm
         submitLabel="Create habit"
         onSubmit={(input) => {
