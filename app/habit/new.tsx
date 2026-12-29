@@ -3,6 +3,7 @@ import { HabitForm } from '../../src/components/habits/HabitForm';
 import { ModalHeader } from '../../src/components/layout/ModalHeader';
 import { Screen } from '../../src/components/ui/Screen';
 import { useHabitStore } from '../../src/store/useHabitStore';
+import { showToast } from '../../src/store/useToastStore';
 
 export default function NewHabitScreen() {
   const router = useRouter();
@@ -13,12 +14,13 @@ export default function NewHabitScreen() {
   };
 
   return (
-    <Screen bottomInset={24}>
+    <Screen backdrop="form" bottomInset={24}>
       <ModalHeader title="New habit" meta="Small enough to keep" onClose={close} />
       <HabitForm
         submitLabel="Create habit"
         onSubmit={(input) => {
           const habit = createHabit(input);
+          showToast('Habit created', 'success');
           router.replace(`/habit/${habit.id}`);
         }}
       />

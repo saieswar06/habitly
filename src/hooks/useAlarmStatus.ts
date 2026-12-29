@@ -65,13 +65,20 @@ export function useAlarmStatus(): AlarmStatus {
 
   const openSettings = useCallback(async (target: AlarmSetupItem['id']) => {
     await openAlarmSystemSettings(target);
-  }, []);
+    await refresh();
+  }, [refresh]);
 
   useEffect(() => {
+    const initialRefresh = setTimeout(() => {
+      void refresh();
+    }, 0);
     const subscription = AppState.addEventListener('change', (next) => {
       if (next === 'active') void refresh();
     });
-    return () => subscription.remove();
+    return () => {
+      clearTimeout(initialRefresh);
+      subscription.remove();
+    };
   }, [refresh]);
 
   return {

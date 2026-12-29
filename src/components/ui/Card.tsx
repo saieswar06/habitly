@@ -1,35 +1,31 @@
 import { StyleSheet, type ViewProps } from 'react-native';
-import { useTheme } from '../../theme/ThemeProvider';
 import { radius, spacing } from '../../theme/tokens';
 import { GlassSurface } from './GlassSurface';
+import { NeumorphicSurface, type NeumorphicVariant } from './NeumorphicSurface';
 
-export function Card({ style, children, ...rest }: ViewProps) {
-  const { mode } = useTheme();
+export interface CardProps extends ViewProps {
+  variant?: NeumorphicVariant | 'glass';
+}
+
+export function Card({ variant = 'raised', style, children, ...rest }: CardProps) {
+  if (variant === 'glass') {
+    return (
+      <GlassSurface {...rest} tone="card" intensity={38} style={[styles.card, style]}>
+        {children}
+      </GlassSurface>
+    );
+  }
+
   return (
-    <GlassSurface
-      {...rest}
-      tone="card"
-      intensity={mode === 'dark' ? 42 : 48}
-      style={[
-        styles.card,
-        {
-          shadowColor: '#000000',
-          shadowOpacity: mode === 'dark' ? 0.22 : 0.12
-        },
-        style
-      ]}
-    >
+    <NeumorphicSurface {...rest} variant={variant} radiusSize={radius.lg} style={[styles.card, style]}>
       {children}
-    </GlassSurface>
+    </NeumorphicSurface>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
     borderRadius: radius.lg,
-    padding: spacing.lg,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 2
+    padding: spacing.lg
   }
 });

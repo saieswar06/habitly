@@ -47,7 +47,7 @@ export default function AnalyticsScreen() {
   const longest = summaries.reduce((best, summary) => Math.max(best, summary.longestStreak), 0);
 
   return (
-    <Screen>
+    <Screen backdrop="trends">
       <View style={styles.header}>
         <AppText variant="display">Trends</AppText>
         <AppText variant="caption" tone="textMuted">
@@ -98,7 +98,7 @@ export default function AnalyticsScreen() {
 
           <Card style={styles.card}>
             <SectionHeader title="Consistency map" meta={`${days} days`} />
-            <Heatmap data={series} columns={7} />
+            <Heatmap data={series} columns={7} color="#FF6B1A" />
           </Card>
 
           <View style={styles.section}>
@@ -107,10 +107,13 @@ export default function AnalyticsScreen() {
               {summaries.map((summary) => (
                 <Card key={summary.habit.id} style={styles.habitCard}>
                   <View style={styles.habitHeader}>
-                    <AppText variant="bodyStrong" numberOfLines={1} style={styles.habitName}>
-                      {summary.habit.name}
-                    </AppText>
-                    <AppText variant="label" tone="textSecondary">
+                    <View style={styles.habitTitleGroup}>
+                      <View style={[styles.habitDot, { backgroundColor: summary.habit.color }]} />
+                      <AppText variant="bodyStrong" numberOfLines={1} style={styles.habitName}>
+                        {summary.habit.name}
+                      </AppText>
+                    </View>
+                    <AppText variant="label" tone="primary">
                       {percent(summary.rate)}%
                     </AppText>
                   </View>
@@ -128,16 +131,22 @@ export default function AnalyticsScreen() {
             <Card style={styles.card}>
               <SectionHeader title="By category" meta={`${weekStartsOn === 1 ? 'Mon' : 'Sun'} week start`} />
               <View style={styles.categoryList}>
-                {categories.map((item) => (
-                  <View key={item.category} style={styles.categoryRow}>
-                    <AppText variant="body" style={styles.habitName}>
-                      {categoryLabel(item.category)}
-                    </AppText>
-                    <AppText variant="label" tone="textSecondary">
-                      {percent(item.completions / totalCompletions)}%
-                    </AppText>
-                  </View>
-                ))}
+                {categories.map((item) => {
+                  const share = item.completions / totalCompletions;
+                  return (
+                    <View key={item.category} style={styles.categoryItem}>
+                      <View style={styles.categoryRow}>
+                        <AppText variant="body" style={styles.habitName}>
+                          {categoryLabel(item.category)}
+                        </AppText>
+                        <AppText variant="label" tone="textSecondary">
+                          {percent(share)}%
+                        </AppText>
+                      </View>
+                      <ProgressBar progress={share} height={5} />
+                    </View>
+                  );
+                })}
               </View>
             </Card>
           ) : null}
@@ -153,10 +162,13 @@ const styles = StyleSheet.create({
   card: { gap: spacing.md },
   chartFooter: { flexDirection: 'row', justifyContent: 'space-between' },
   section: { gap: spacing.md },
-  list: { gap: spacing.sm },
+  list: { gap: spacing.sm + 2 },
   habitCard: { gap: spacing.sm, padding: spacing.lg },
   habitHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  habitTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
+  habitDot: { width: 8, height: 8, borderRadius: 4 },
   habitName: { flex: 1 },
-  categoryList: { gap: spacing.sm },
+  categoryList: { gap: spacing.md },
+  categoryItem: { gap: 6 },
   categoryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }
 });

@@ -3,7 +3,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { radius, spacing } from '../../theme/tokens';
 import { AppText } from './AppText';
 import { Button } from './Button';
-import { GlassSurface } from './GlassSurface';
+import { NeumorphicSurface } from './NeumorphicSurface';
 
 export interface ConfirmDialogProps {
   visible: boolean;
@@ -26,13 +26,13 @@ export function ConfirmDialog({
   onConfirm,
   onCancel
 }: ConfirmDialogProps) {
-  const { colors, mode } = useTheme();
+  const { colors } = useTheme();
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onCancel}>
         <Pressable style={styles.sheetPressable} onPress={(event) => event.stopPropagation()}>
-          <GlassSurface tone="card" intensity={mode === 'dark' ? 42 : 48} style={styles.sheet}>
+          <NeumorphicSurface variant="floating" radiusSize={radius.xl} style={styles.sheet}>
             <View style={styles.sheetContent}>
               <AppText variant="title">{title}</AppText>
               <AppText variant="body" tone="textSecondary">
@@ -48,7 +48,7 @@ export function ConfirmDialog({
                 />
               </View>
             </View>
-          </GlassSurface>
+          </NeumorphicSurface>
         </Pressable>
       </Pressable>
     </Modal>
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   sheetPressable: { width: '100%', maxWidth: 420 },
   sheet: {
     width: '100%',
-    borderRadius: radius.lg,
+    borderRadius: radius.xl
   },
   sheetContent: { gap: spacing.sm, padding: spacing.xl },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },

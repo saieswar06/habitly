@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { Pressable } from 'react-native';
 import { Heatmap } from '../../../src/components/analytics/Heatmap';
 import { StatTile } from '../../../src/components/analytics/StatTile';
 import { SettingsRow } from '../../../src/components/settings/SettingsRow';
@@ -11,6 +12,7 @@ import { ConfirmDialog } from '../../../src/components/ui/ConfirmDialog';
 import { EmptyState } from '../../../src/components/ui/EmptyState';
 import { Icon } from '../../../src/components/ui/Icon';
 import { IconButton } from '../../../src/components/ui/IconButton';
+import { NeumorphicSurface } from '../../../src/components/ui/NeumorphicSurface';
 import { ProgressBar } from '../../../src/components/ui/ProgressBar';
 import { Screen } from '../../../src/components/ui/Screen';
 import { useCompletionIndex } from '../../../src/hooks/useCompletionIndex';
@@ -18,8 +20,10 @@ import { useHabit } from '../../../src/hooks/useHabits';
 import { useTodayKey } from '../../../src/hooks/useTodayKey';
 import { useHabitStore } from '../../../src/store/useHabitStore';
 import { usePrefsStore } from '../../../src/store/usePrefsStore';
+import { showToast } from '../../../src/store/useToastStore';
 import { useTheme } from '../../../src/theme/ThemeProvider';
-import { spacing } from '../../../src/theme/tokens';
+import { radius, spacing } from '../../../src/theme/tokens';
+import { withAlpha } from '../../../src/utils/color';
 import { alarmSummary, nextAlarmLabel } from '../../../src/utils/alarm';
 import { alarmSoundLabel } from '../../../src/utils/alarmSounds';
 import { categoryLabel } from '../../../src/utils/categories';
@@ -44,7 +48,7 @@ export default function HabitDetailScreen() {
 
   if (!habit) {
     return (
-      <Screen bottomInset={24}>
+      <Screen backdrop="detail" bottomInset={24}>
         <IconButton
           icon="chevron-back"
           label="Back"
@@ -87,9 +91,13 @@ export default function HabitDetailScreen() {
 
       <Card style={styles.hero}>
         <View style={styles.heroTop}>
-          <View style={[styles.iconWrap, { backgroundColor: `${habit.color}22`, borderColor: `${habit.color}55` }]}>
+          <NeumorphicSurface
+            variant="recessed"
+            radiusSize={16}
+            style={[styles.iconWrap, { backgroundColor: `${habit.color}22`, borderColor: `${habit.color}55` }]}
+          >
             <Icon name={habit.icon} size={24} color={habit.color} />
-          </View>
+          </NeumorphicSurface>
           <View style={styles.heroCopy}>
             <AppText variant="title" numberOfLines={2}>
               {habit.name}
@@ -114,7 +122,8 @@ export default function HabitDetailScreen() {
           variant={doneToday ? 'secondary' : 'primary'}
           icon={doneToday ? 'close-circle-outline' : 'checkmark-circle'}
           onPress={() => {
-            toggleCompletion(habit.id, today);
+            const nowDone = toggleCompletion(habit.id, today);
+            showToast(nowDone ? 'Marked done for today' : 'Marked not done', nowDone ? 'success' : 'info');
           }}
           disabled={!scheduledToday}
           fullWidth
@@ -175,19 +184,37 @@ export default function HabitDetailScreen() {
           label={habit.archivedAt ? 'Restore habit' : 'Archive habit'}
           description={habit.archivedAt ? 'Bring it back to your dashboard' : 'Hide it without losing the history'}
           onPress={() => {
-            if (habit.archivedAt) restoreHabit(habit.id);
-            else archiveHabit(habit.id);
+            if (habit.archivedAt) {
+              restoreHabit(habit.id);
+              showToast('Habit restored', 'success');
+            } else {
+              archiveHabit(habit.id);
+              showToast('Habit archived', 'info');
+            }
           }}
         />
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <SettingsRow
-          icon="trash-outline"
-          label="Delete habit"
-          description="Removes the habit and its history"
-          destructive
-          onPress={() => setConfirmDelete(true)}
-        />
       </Card>
+
+      <View style={styles.deleteWrap}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Delete ${habit.name}`}
+          onPress={() => setConfirmDelete(true)}
+          style={({ pressed }) => [
+            styles.deletePill,
+            {
+              backgroundColor: withAlpha(colors.error, 0.1),
+              borderColor: withAlpha(colors.error, 0.24),
+              opacity: pressed ? 0.72 : 1
+            }
+          ]}
+        >
+          <Icon name="trash-outline" size={14} color={colors.error} />
+          <AppText variant="caption" style={[styles.deleteText, { color: colors.error }]}>
+            Delete habit
+          </AppText>
+        </Pressable>
+      </View>
 
       <ConfirmDialog
         visible={confirmDelete}
@@ -198,6 +225,7 @@ export default function HabitDetailScreen() {
         onConfirm={() => {
           deleteHabit(habit.id);
           setConfirmDelete(false);
+          showToast('Habit deleted', 'error');
           router.replace('/');
         }}
         onCancel={() => setConfirmDelete(false)}
@@ -217,5 +245,16 @@ const styles = StyleSheet.create({
   card: { gap: spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   rateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  divider: { height: StyleSheet.hairlineWidth }
+  divider: { height: StyleSheet.hairlineWidth },
+  deleteWrap: { alignItems: 'center', marginTop: spacing.xs },
+  deletePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1
+  },
+  deleteText: { fontSize: 12.5, letterSpacing: 0.1 }
 });

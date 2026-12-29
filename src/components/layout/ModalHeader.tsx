@@ -13,14 +13,14 @@ export function ModalHeader({ title, onClose, meta }: ModalHeaderProps) {
   return (
     <View style={styles.row}>
       <View style={styles.copy}>
-        <AppText variant="title" numberOfLines={1}>
-          {title}
-        </AppText>
         {meta ? (
           <AppText variant="caption" tone="textMuted">
-            {meta}
+            {meta.toUpperCase()}
           </AppText>
         ) : null}
+        <AppText variant="display" numberOfLines={1}>
+          {title}
+        </AppText>
       </View>
       <IconButton icon="close" label="Close" onPress={onClose} />
     </View>

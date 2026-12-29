@@ -4,6 +4,7 @@ import { radius, spacing } from '../../theme/tokens';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import { NeumorphicSurface } from './NeumorphicSurface';
 
 export interface EmptyStateProps {
   icon?: string;
@@ -19,13 +20,17 @@ export function EmptyState({ icon, emoji, title, description, actionLabel, onAct
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.iconWrap, { backgroundColor: colors.primarySoft }]}>
+      <NeumorphicSurface
+        variant="recessed"
+        radiusSize={radius.pill}
+        style={[styles.iconWrap, { backgroundColor: colors.mint }]}
+      >
         {emoji ? (
           <AppText style={styles.emoji}>{emoji}</AppText>
         ) : (
           <Icon name={icon ?? 'sparkles'} size={26} color={colors.primary} />
         )}
-      </View>
+      </NeumorphicSurface>
       <AppText variant="heading" style={styles.centered}>
         {title}
       </AppText>
@@ -38,10 +43,10 @@ export function EmptyState({ icon, emoji, title, description, actionLabel, onAct
 }
 
 const styles = StyleSheet.create({
-  wrapper: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg },
+  wrapper: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
   iconWrap: {
-    width: 56,
-    height: 56,
+    width: 60,
+    height: 60,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',

@@ -32,11 +32,27 @@ export function Chip({ label, selected = false, onPress, color, icon }: ChipProp
       disabled={!onPress}
       style={({ pressed }) => [
         styles.chip,
-        {
-          backgroundColor: selected ? accent : colors.elevated,
-          borderColor: selected ? accent : colors.border,
-          opacity: pressed ? 0.85 : 1
-        }
+        selected
+          ? {
+              backgroundColor: accent,
+              borderTopColor: accent,
+              borderLeftColor: accent,
+              borderBottomColor: accent,
+              borderRightColor: accent,
+              shadowColor: accent,
+              shadowOpacity: 0.2,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: 3 },
+              elevation: 2
+            }
+          : {
+              backgroundColor: colors.elevated,
+              borderTopColor: colors.highlightEdge,
+              borderLeftColor: colors.highlightEdge,
+              borderBottomColor: colors.shadowEdge,
+              borderRightColor: colors.shadowEdge
+            },
+        { opacity: pressed ? 0.84 : 1 }
       ]}
     >
       {icon ? <Icon name={icon} size={14} color={selected ? selectedText : colors.textSecondary} /> : null}

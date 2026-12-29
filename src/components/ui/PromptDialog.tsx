@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radius, spacing } from '../../theme/tokens';
 import { AppText } from './AppText';
 import { Button } from './Button';
 import { Field } from './Field';
-import { GlassSurface } from './GlassSurface';
+import { NeumorphicSurface } from './NeumorphicSurface';
 
 export interface PromptDialogProps {
   visible: boolean;
@@ -17,6 +17,7 @@ export interface PromptDialogProps {
   validate?: (value: string) => string | null;
   onSubmit: (value: string) => void;
   onCancel: () => void;
+  children?: ReactNode;
 }
 
 export function PromptDialog({
@@ -28,17 +29,12 @@ export function PromptDialog({
   maxLength = 32,
   validate,
   onSubmit,
-  onCancel
+  onCancel,
+  children
 }: PromptDialogProps) {
-  const { colors, mode } = useTheme();
+  const { colors } = useTheme();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!visible) return;
-    setValue('');
-    setError(null);
-  }, [visible]);
 
   const submit = (): void => {
     const problem = validate ? validate(value) : value.trim().length === 0 ? 'Add a value first.' : null;
@@ -47,13 +43,21 @@ export function PromptDialog({
       return;
     }
     onSubmit(value.trim().replace(/\s+/g, ' '));
+    setValue('');
+    setError(null);
+  };
+
+  const cancel = (): void => {
+    setValue('');
+    setError(null);
+    onCancel();
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={onCancel}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={cancel}>
+      <Pressable style={[styles.backdrop, { backgroundColor: colors.overlay }]} onPress={cancel}>
         <Pressable style={styles.sheetPressable} onPress={(event) => event.stopPropagation()}>
-          <GlassSurface tone="card" intensity={mode === 'dark' ? 42 : 48} style={styles.sheet}>
+          <NeumorphicSurface variant="floating" radiusSize={radius.xl} style={styles.sheet}>
             <View style={styles.sheetContent}>
               <AppText variant="title">{title}</AppText>
               {message ? (
@@ -78,12 +82,13 @@ export function PromptDialog({
                   {error}
                 </AppText>
               ) : null}
+              {children}
               <View style={styles.actions}>
-                <Button label="Cancel" variant="secondary" onPress={onCancel} style={styles.action} />
+                <Button label="Cancel" variant="secondary" onPress={cancel} style={styles.action} />
                 <Button label={confirmLabel} onPress={submit} style={styles.action} />
               </View>
             </View>
-          </GlassSurface>
+          </NeumorphicSurface>
         </Pressable>
       </Pressable>
     </Modal>
@@ -95,7 +100,7 @@ const styles = StyleSheet.create({
   sheetPressable: { width: '100%', maxWidth: 420 },
   sheet: {
     width: '100%',
-    borderRadius: radius.lg
+    borderRadius: radius.xl
   },
   sheetContent: { gap: spacing.sm, padding: spacing.xl },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },

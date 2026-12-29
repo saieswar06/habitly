@@ -22,29 +22,46 @@ describe('categoryOptions', () => {
   it('lists the built-ins first', () => {
     const options = categoryOptions([]);
     expect(options).toHaveLength(CATEGORIES.length);
-    expect(options[0]).toEqual({ value: 'fitness', label: 'Fitness', custom: false });
+    expect(options[0].value).toBe('fitness');
+    expect(options[0].label).toBe('Fitness');
+    expect(options[0].custom).toBe(false);
+    expect(typeof options[0].icon).toBe('string');
   });
 
   it('appends custom categories, skipping duplicates of any built-in', () => {
-    const options = categoryOptions(['Deep work', 'fitness', 'Mindfulness', '  ', 'Deep work']);
+    const options = categoryOptions([
+      { label: 'Deep work', icon: 'timer' },
+      { label: 'fitness', icon: 'barbell' },
+      { label: 'Mindfulness', icon: 'leaf' },
+      { label: '  ', icon: 'sparkles' },
+      { label: 'Deep work', icon: 'sparkles' }
+    ]);
     const custom = options.filter((option) => option.custom).map((option) => option.value);
     expect(custom).toEqual(['Deep work']);
     expect(categoryLabel(options[options.length - 1].value)).toBe('Deep work');
   });
 
   it('caps how many custom categories are offered', () => {
-    const many = Array.from({ length: 40 }, (_, index) => `Custom ${index}`);
+    const many = Array.from({ length: 40 }, (_, index) => ({ label: `Custom ${index}`, icon: 'sparkles' as const }));
     expect(categoryOptions(many)).toHaveLength(CATEGORIES.length + 20);
   });
 });
 
 describe('normalizeCategoryList', () => {
   it('trims, collapses whitespace and drops unusable entries', () => {
-    expect(normalizeCategoryList(['  Deep   work ', '', 7, null, 'fitness'])).toEqual(['Deep work']);
+    expect(normalizeCategoryList(['  Deep   work ', '', 7, null, 'fitness'])).toEqual([
+      { label: 'Deep work', icon: 'sparkles' }
+    ]);
+  });
+
+  it('keeps the chosen icon for object entries', () => {
+    expect(normalizeCategoryList([{ label: 'Music', icon: 'musical-notes' }])).toEqual([
+      { label: 'Music', icon: 'musical-notes' }
+    ]);
   });
 
   it('is case-insensitive when deduplicating and keeps one casing', () => {
-    expect(normalizeCategoryList(['Music', 'music', 'MUSIC'])).toEqual(['Music']);
+    expect(normalizeCategoryList(['Music', 'music', 'MUSIC'])).toEqual([{ label: 'Music', icon: 'sparkles' }]);
   });
 
   it('falls back to an empty list for junk', () => {
@@ -53,8 +70,8 @@ describe('normalizeCategoryList', () => {
   });
 
   it('truncates long labels', () => {
-    const [label] = normalizeCategoryList([`${'a'.repeat(40)}`]);
-    expect(label).toHaveLength(24);
+    const [entry] = normalizeCategoryList([`${'a'.repeat(40)}`]);
+    expect(entry.label).toHaveLength(24);
   });
 });
 
@@ -69,6 +86,8 @@ describe('validateCategoryLabel', () => {
 
   it('rejects names that collide with a built-in or an existing custom one', () => {
     expect(validateCategoryLabel('Fitness', []).error).toBe('That category already exists.');
-    expect(validateCategoryLabel('Deep work', ['deep work']).error).toBe('You already created that category.');
+    expect(validateCategoryLabel('Deep work', [{ label: 'deep work', icon: 'sparkles' }]).error).toBe(
+      'You already created that category.'
+    );
   });
 });

@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "scheme": "habitly",
     "icon": "./assets/icon.png",
-    "primaryColor": "#1DB954",
+    "primaryColor": "#315C49",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "platforms": [
@@ -18,9 +18,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#121212",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 128,
           "resizeMode": "contain"
         }
       ],
@@ -28,7 +28,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#1DB954",
+          "color": "#315C49",
           "defaultChannel": "habit-alarms",
           "sounds": [
             "./assets/sounds/alarm_classic.wav",
@@ -58,15 +58,15 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#121212"
+        "backgroundColor": "#1B7FC4"
       }
     },
     "web": {
       "bundler": "metro",
       "output": "single",
       "name": "Habitly",
-      "themeColor": "#1DB954",
-      "backgroundColor": "#F7F7F7",
+      "themeColor": "#315C49",
+      "backgroundColor": "#EEF1E9",
       "favicon": "./assets/favicon.png"
     }
   }

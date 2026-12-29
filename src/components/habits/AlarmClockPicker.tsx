@@ -1,11 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fonts, radius, spacing } from '../../theme/tokens';
 import { parseAlarmTime, setAlarmTime12h, shiftAlarmTime } from '../../utils/alarm';
 import { AppText } from '../ui/AppText';
-import { GlassSurface } from '../ui/GlassSurface';
+import { NeumorphicSurface } from '../ui/NeumorphicSurface';
 import { IconButton } from '../ui/IconButton';
 
 type DialMode = 'hour' | 'minute';
@@ -47,53 +47,38 @@ export function AlarmClockPicker({ time, onChange }: AlarmClockPickerProps) {
   const displayHour = hour % 12 === 0 ? 12 : hour % 12;
   const isPm = hour >= 12;
   const suffix = isPm ? 'PM' : 'AM';
-  const latestRef = useRef({ displayHour, minute, isPm, mode, onChange });
-  latestRef.current = { displayHour, minute, isPm, mode, onChange };
 
-  const lastStepRef = useRef<number | null>(null);
-
-  const applyTouch = (x: number, y: number, switchAfter: boolean) => {
-    const state = latestRef.current;
-    if (state.mode === 'hour') {
-      const step = stepFromPoint(x, y, 12);
-      const nextHour = step === 0 ? 12 : step;
-      if (lastStepRef.current !== nextHour) {
-        lastStepRef.current = nextHour;
-        state.onChange(setAlarmTime12h(nextHour, state.minute, state.isPm));
+  const panResponder = useMemo(() => {
+    const applyTouch = (x: number, y: number, switchAfter: boolean): void => {
+      if (mode === 'hour') {
+        const step = stepFromPoint(x, y, 12);
+        const nextHour = step === 0 ? 12 : step;
+        onChange(setAlarmTime12h(nextHour, minute, isPm));
+        if (switchAfter) setMode('minute');
+        return;
       }
-      if (switchAfter) setMode('minute');
-      return;
-    }
 
-    const nextMinute = stepFromPoint(x, y, 60);
-    if (lastStepRef.current !== nextMinute) {
-      lastStepRef.current = nextMinute;
-      state.onChange(setAlarmTime12h(state.displayHour, nextMinute, state.isPm));
-    }
-  };
+      const nextMinute = stepFromPoint(x, y, 60);
+      onChange(setAlarmTime12h(displayHour, nextMinute, isPm));
+    };
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (evt) => {
-          lastStepRef.current = null;
-          const { locationX, locationY } = evt.nativeEvent;
-          applyTouch(locationX, locationY, false);
-        },
-        onPanResponderMove: (evt) => {
-          const { locationX, locationY } = evt.nativeEvent;
-          applyTouch(locationX, locationY, false);
-        },
-        onPanResponderRelease: (evt) => {
-          const { locationX, locationY } = evt.nativeEvent;
-          applyTouch(locationX, locationY, true);
-          lastStepRef.current = null;
-        }
-      }),
-    []
-  );
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (evt) => {
+        const { locationX, locationY } = evt.nativeEvent;
+        applyTouch(locationX, locationY, false);
+      },
+      onPanResponderMove: (evt) => {
+        const { locationX, locationY } = evt.nativeEvent;
+        applyTouch(locationX, locationY, false);
+      },
+      onPanResponderRelease: (evt) => {
+        const { locationX, locationY } = evt.nativeEvent;
+        applyTouch(locationX, locationY, true);
+      }
+    });
+  }, [displayHour, minute, isPm, mode, onChange]);
 
   const togglePeriod = (nextPm: boolean): void => {
     if (nextPm === isPm) return;
@@ -109,7 +94,7 @@ export function AlarmClockPicker({ time, onChange }: AlarmClockPickerProps) {
   const tip = pointForStep(activeStep, activeTotal, HAND_RADIUS);
 
   return (
-    <GlassSurface tone="elevated" intensity={48} style={styles.container}>
+    <NeumorphicSurface variant="raised" radiusSize={radius.lg} style={styles.container}>
       <View style={styles.digitalRow}>
         <Pressable
           accessibilityRole="button"
@@ -120,8 +105,8 @@ export function AlarmClockPicker({ time, onChange }: AlarmClockPickerProps) {
           style={[
             styles.timeBox,
             {
-              backgroundColor: mode === 'hour' ? colors.primarySoft : colors.card,
-              borderColor: mode === 'hour' ? colors.primary : colors.border
+              backgroundColor: mode === 'hour' ? colors.primarySoft : colors.recessed,
+              borderColor: mode === 'hour' ? colors.primary : colors.shadowEdge
             }
           ]}
         >
@@ -146,8 +131,8 @@ export function AlarmClockPicker({ time, onChange }: AlarmClockPickerProps) {
           style={[
             styles.timeBox,
             {
-              backgroundColor: mode === 'minute' ? colors.primarySoft : colors.card,
-              borderColor: mode === 'minute' ? colors.primary : colors.border
+              backgroundColor: mode === 'minute' ? colors.primarySoft : colors.recessed,
+              borderColor: mode === 'minute' ? colors.primary : colors.shadowEdge
             }
           ]}
         >
@@ -159,7 +144,7 @@ export function AlarmClockPicker({ time, onChange }: AlarmClockPickerProps) {
           </AppText>
         </Pressable>
 
-        <GlassSurface tone="card" intensity={40} style={styles.periodGroup}>
+        <NeumorphicSurface variant="recessed" radiusSize={radius.md} style={styles.periodGroup}>
           {(['AM', 'PM'] as const).map((period) => {
             const selected = suffix === period;
             return (
@@ -182,12 +167,24 @@ export function AlarmClockPicker({ time, onChange }: AlarmClockPickerProps) {
               </Pressable>
             );
           })}
-        </GlassSurface>
+        </NeumorphicSurface>
       </View>
 
-      <GlassSurface tone="card" intensity={48} style={styles.dialWrapper} {...panResponder.panHandlers}>
+      <NeumorphicSurface
+        variant="recessed"
+        radiusSize={radius.pill}
+        style={styles.dialWrapper}
+        {...panResponder.panHandlers}
+      >
         <Svg width={DIAL_SIZE} height={DIAL_SIZE}>
-          <Circle cx={CENTER} cy={CENTER} r={DIAL_SIZE / 2 - 4} fill={colors.card} stroke={colors.border} strokeWidth={1} />
+          <Circle
+            cx={CENTER}
+            cy={CENTER}
+            r={DIAL_SIZE / 2 - 4}
+            fill={colors.recessed}
+            stroke={colors.border}
+            strokeWidth={1}
+          />
 
           {mode === 'minute'
             ? Array.from({ length: 60 }, (_, idx) => {
@@ -247,16 +244,16 @@ export function AlarmClockPicker({ time, onChange }: AlarmClockPickerProps) {
                 );
               })}
         </Svg>
-      </GlassSurface>
+      </NeumorphicSurface>
 
       <View style={styles.fineTuneRow}>
-        <IconButton icon="remove" label="1 minute earlier" size={30} onPress={() => nudgeMinute(-1)} />
-        <AppText variant="caption" tone="textMuted">
-          {mode === 'hour' ? 'Tap or drag hour · tap minute above' : 'Tap or drag any minute (00–59)'}
+        <IconButton icon="remove" label="1 minute earlier" size={32} onPress={() => nudgeMinute(-1)} />
+        <AppText variant="caption" tone="textMuted" style={styles.fineTuneHint}>
+          {mode === 'hour' ? 'Drag dial for hour' : 'Drag dial for minute'}
         </AppText>
-        <IconButton icon="add" label="1 minute later" size={30} onPress={() => nudgeMinute(1)} />
+        <IconButton icon="add" label="1 minute later" size={32} onPress={() => nudgeMinute(1)} />
       </View>
-    </GlassSurface>
+    </NeumorphicSurface>
   );
 }
 
@@ -307,8 +304,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill
   },
   fineTuneRow: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm
-  }
+  },
+  fineTuneHint: { flex: 1, textAlign: 'center' }
 });

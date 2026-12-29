@@ -9,6 +9,7 @@ import {
   alarmSummary,
   defaultAlarmDays,
   formatAlarmTime,
+  nextAlarmCountdownLabel,
   nextAlarmDate,
   nextAlarmLabel,
   normalizeAlarm,
@@ -268,5 +269,19 @@ describe('normalizeAlarm', () => {
     expect(normalizeAlarm({ time: '06:30', days: [9] })).toBeNull();
     expect(normalizeAlarm({ time: '06:30' })).toBeNull();
     expect(normalizeAlarm('06:30')).toBeNull();
+  });
+});
+
+describe('nextAlarmCountdownLabel', () => {
+  it('formats minutes, hours, and days cleanly', () => {
+    const now = new Date(2026, 11, 29, 10, 0, 0, 0); // Tuesday Dec 29, 2026 10:00
+    expect(nextAlarmCountdownLabel(null, now)).toBeNull();
+    expect(nextAlarmCountdownLabel(alarm({ times: ['10:01'] }), now)).toBe('Rings in 1 min');
+    expect(nextAlarmCountdownLabel(alarm({ times: ['10:23'] }), now)).toBe('Rings in 23 min');
+    expect(nextAlarmCountdownLabel(alarm({ times: ['16:00'] }), now)).toBe('Rings in 6 hr');
+    expect(nextAlarmCountdownLabel(alarm({ times: ['16:15'] }), now)).toBe('Rings in 6 hr 15 min');
+    expect(nextAlarmCountdownLabel(alarm({ times: ['10:00'], days: [3] }), now)).toBe('Rings in 1 day');
+    expect(nextAlarmCountdownLabel(alarm({ times: ['12:00'], days: [3] }), now)).toBe('Rings in 1 day 2 hr');
+    expect(nextAlarmCountdownLabel(alarm({ times: ['10:00'], days: [4] }), now)).toBe('Rings in 2 days');
   });
 });

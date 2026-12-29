@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { readableForeground } from './color';
 
 describe('readableForeground', () => {
-  it('chooses a dark foreground for Spotify green and a white one for dark habit colors', () => {
-    expect(readableForeground('#1DB954')).toBe('#15240F');
-    expect(readableForeground('#2878B9')).toBe('#FFFFFF');
+  it('chooses readable foregrounds for the organic palette', () => {
+    expect(readableForeground('#315C49')).toBe('#FFFFFF');
+    expect(readableForeground('#A8BDA9')).toBe('#15240F');
   });
 
   it('uses white for invalid colors', () => {

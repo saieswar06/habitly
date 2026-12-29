@@ -29,7 +29,7 @@ export default function TodayScreen() {
   const toggleCompletion = useHabitStore((state) => state.toggleCompletion);
 
   const scheduled = useMemo(() => habits.filter((habit) => isScheduledOn(habit, today)), [habits, today]);
-  const doneToday = byDate.get(today) ?? new Set<string>();
+  const doneToday = useMemo(() => byDate.get(today) ?? new Set<string>(), [byDate, today]);
   const completedCount = scheduled.filter((habit) => doneToday.has(habit.id)).length;
 
   const streakByHabit = useMemo(() => {
@@ -66,10 +66,10 @@ export default function TodayScreen() {
   const greeting = greetingForHour(new Date().getHours());
 
   return (
-    <Screen>
+    <Screen backdrop="today">
       <View style={styles.header}>
-        <AppText variant="caption" tone="textMuted">
-          {formatLongDate(today)}
+        <AppText variant="caption" tone="textMuted" style={styles.dateLabel}>
+          {formatLongDate(today).toUpperCase()}
         </AppText>
         <AppText variant="display">
           {greeting}
@@ -139,6 +139,7 @@ export default function TodayScreen() {
 
 const styles = StyleSheet.create({
   header: { gap: 4 },
+  dateLabel: { letterSpacing: 0.8 },
   section: { gap: spacing.md },
-  list: { gap: spacing.sm }
+  list: { gap: spacing.sm + 2 }
 });

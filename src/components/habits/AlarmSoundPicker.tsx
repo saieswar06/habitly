@@ -13,7 +13,7 @@ import { ALARM_SOUNDS, alarmSound } from '../../utils/alarmSounds';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { Chip } from '../ui/Chip';
-import { GlassSurface } from '../ui/GlassSurface';
+import { NeumorphicSurface } from '../ui/NeumorphicSurface';
 import { IconButton } from '../ui/IconButton';
 
 export interface AlarmSoundPickerProps {
@@ -126,7 +126,7 @@ export function AlarmSoundPicker({
       </View>
 
       {customSound ? (
-        <GlassSurface tone="elevated" style={styles.localBox}>
+        <NeumorphicSurface variant="recessed" radiusSize={radius.md} style={styles.localBox}>
           <View style={styles.localCopy}>
             <AppText variant="label" numberOfLines={1}>
               {customSound.name}
@@ -136,7 +136,7 @@ export function AlarmSoundPicker({
             </AppText>
           </View>
           <IconButton icon="close" label="Remove local sound" size={28} onPress={clearLocalFile} />
-        </GlassSurface>
+        </NeumorphicSurface>
       ) : null}
     </View>
   );

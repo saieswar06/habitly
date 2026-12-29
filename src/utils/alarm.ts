@@ -128,6 +128,32 @@ export function nextAlarmLabel(alarm: Alarm | null, now: Date = new Date()): str
   return `${WEEKDAY_SHORT[next.getDay() as Weekday]}, ${time}`;
 }
 
+export function nextAlarmCountdownLabel(alarm: Alarm | null, now: Date = new Date()): string | null {
+  if (!alarm) return null;
+  const next = nextAlarmDate(alarm, now);
+  if (!next) return null;
+
+  const diffMs = next.getTime() - now.getTime();
+  if (diffMs <= 0) return null;
+
+  const totalMinutes = Math.ceil(diffMs / 60000);
+  if (totalMinutes <= 1) return 'Rings in 1 min';
+  if (totalMinutes < 60) return `Rings in ${totalMinutes} min`;
+
+  const totalHours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (totalHours < 24) {
+    return minutes > 0
+      ? `Rings in ${totalHours} hr ${minutes} min`
+      : `Rings in ${totalHours} hr`;
+  }
+
+  const days = Math.floor(totalHours / 24);
+  const hours = totalHours % 24;
+  const dayLabel = days === 1 ? '1 day' : `${days} days`;
+  return hours > 0 ? `Rings in ${dayLabel} ${hours} hr` : `Rings in ${dayLabel}`;
+}
+
 function isWeekday(value: unknown): value is Weekday {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6;
 }

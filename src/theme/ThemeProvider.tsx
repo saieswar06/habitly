@@ -1,18 +1,20 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
 import { usePrefsStore } from '../store/usePrefsStore';
-import { darkColors, lightColors, type Theme } from './tokens';
+import { themePalettes, type Theme } from './tokens';
 
-const ThemeContext = createContext<Theme>({ mode: 'dark', colors: darkColors });
+const ThemeContext = createContext<Theme>({ mode: 'dark', colors: themePalettes.pistachio.dark });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const scheme = useColorScheme();
   const preference = usePrefsStore((state) => state.prefs.theme);
+  const themeStyle = usePrefsStore((state) => state.prefs.themeStyle);
 
-  const theme = useMemo<Theme>(() => {
-    const mode = preference === 'system' ? (scheme === 'light' ? 'light' : 'dark') : preference;
-    return { mode, colors: mode === 'light' ? lightColors : darkColors };
-  }, [preference, scheme]);
+  const theme = useMemo<Theme>(
+    () => ({
+      mode: preference,
+      colors: themePalettes[themeStyle][preference]
+    }),
+    [preference, themeStyle]
+  );
 
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radius, spacing } from '../../theme/tokens';
 import { AppText } from '../ui/AppText';
-import { GlassSurface } from '../ui/GlassSurface';
+import { NeumorphicSurface } from '../ui/NeumorphicSurface';
 import { Icon } from '../ui/Icon';
 
 export interface SettingsRowProps {
@@ -22,9 +22,9 @@ export function SettingsRow({ label, description, icon, right, onPress, destruct
   const content = (
     <>
       {icon ? (
-        <GlassSurface tone="elevated" style={styles.iconWrap}>
+        <NeumorphicSurface variant="recessed" radiusSize={radius.sm} style={styles.iconWrap}>
           <Icon name={icon} size={17} color={destructive ? colors.error : colors.textSecondary} />
-        </GlassSurface>
+        </NeumorphicSurface>
       ) : null}
       <View style={styles.copy}>
         <AppText variant="bodyStrong" style={{ color: tint }}>

@@ -1,25 +1,24 @@
-import { useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Alarm, Category, Frequency, Habit, HabitIcon, HabitInput, Weekday } from '../../types';
+import { CATEGORY_ICONS, isBuiltInCategory } from '../../types';
+import { usePrefsStore } from '../../store/usePrefsStore';
 import { useTheme } from '../../theme/ThemeProvider';
-import { habitColors, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { frequencyLabel } from '../../utils/frequency';
 import { AppText } from '../ui/AppText';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Field } from '../ui/Field';
 import { SegmentedControl } from '../ui/SegmentedControl';
-import { Stepper } from '../ui/Stepper';
 import { AlarmEditor } from './AlarmEditor';
 import { CategoryPicker } from './CategoryPicker';
 import { ColorSwatches } from './ColorSwatches';
-import { IconPicker } from './IconPicker';
 import { WeekdayPicker } from './WeekdayPicker';
 
 const FREQUENCY_OPTIONS = [
   { value: 'daily', label: 'Daily' },
-  { value: 'weekdays', label: 'Days' },
-  { value: 'timesPerWeek', label: 'Per week' }
+  { value: 'weekdays', label: 'Days' }
 ];
 
 export interface HabitFormProps {
@@ -30,28 +29,38 @@ export interface HabitFormProps {
 
 export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
   const { colors } = useTheme();
+  const customCategories = usePrefsStore((state) => state.prefs.customCategories);
 
   const [name, setName] = useState(initial?.name ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
-  const [category, setCategory] = useState<Category>(initial?.category ?? 'fitness');
-  const [color, setColor] = useState<string>(initial?.color ?? habitColors[0]);
-  const [icon, setIcon] = useState<HabitIcon>(initial?.icon ?? 'sparkles');
+  const [category, setCategory] = useState<Category | null>(initial?.category ?? null);
+  const [color, setColor] = useState<string | null>(initial?.color ?? null);
   const [alarm, setAlarm] = useState<Alarm | null>(initial?.alarm ?? null);
-  const [freqType, setFreqType] = useState<Frequency['type']>(initial?.frequency.type ?? 'daily');
+  // 'Per week' was removed from the form; legacy habits of that type fall back to daily on edit.
+  const initialType = initial && initial.frequency.type !== 'timesPerWeek' ? initial.frequency.type : 'daily';
+  const [freqType, setFreqType] = useState<Frequency['type']>(initialType);
   const [days, setDays] = useState<Weekday[]>(
     initial?.frequency.type === 'weekdays' ? initial.frequency.days : [1, 2, 3, 4, 5]
-  );
-  const [count, setCount] = useState(
-    initial?.frequency.type === 'timesPerWeek' ? initial.frequency.count : 3
   );
   const [error, setError] = useState<string | null>(null);
 
   const frequency: Frequency =
     freqType === 'daily'
       ? { type: 'daily' }
-      : freqType === 'weekdays'
-        ? { type: 'weekdays', days: [...days].sort((left, right) => left - right) }
-        : { type: 'timesPerWeek', count };
+      : { type: 'weekdays', days: [...days].sort((left, right) => left - right) };
+
+  // The icon follows the category: built-ins map through CATEGORY_ICONS, custom
+  // categories carry the icon chosen when they were created.
+  const icon = useMemo<HabitIcon>(() => {
+    if (initial && initial.icon) return initial.icon;
+    if (!category) return 'sparkles';
+    if (isBuiltInCategory(category)) return CATEGORY_ICONS[category];
+    const entry = customCategories.find((item) => item.label.toLowerCase() === category.toLowerCase());
+    return entry?.icon ?? 'sparkles';
+  }, [category, customCategories, initial]);
+
+  const lookIncomplete = color === null || category === null;
+  const accent = color ?? colors.primary;
 
   const submit = (): void => {
     if (name.trim().length === 0) {
@@ -60,6 +69,14 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
     }
     if (freqType === 'weekdays' && days.length === 0) {
       setError('Pick at least one day of the week.');
+      return;
+    }
+    if (category === null) {
+      setError('Pick a category for this habit.');
+      return;
+    }
+    if (color === null) {
+      setError('Pick a color for this habit.');
       return;
     }
     setError(null);
@@ -98,10 +115,6 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
       </Card>
 
       <Card style={styles.card}>
-        <CategoryPicker value={category} onChange={setCategory} color={color} />
-      </Card>
-
-      <Card style={styles.card}>
         <AppText variant="heading">Schedule</AppText>
         <SegmentedControl
           options={FREQUENCY_OPTIONS}
@@ -109,40 +122,28 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
           onChange={(value) => setFreqType(value as Frequency['type'])}
         />
         {freqType === 'weekdays' ? <WeekdayPicker value={days} onChange={setDays} /> : null}
-        {freqType === 'timesPerWeek' ? (
-          <>
-            <Stepper value={count} min={1} max={7} suffix="times a week" onChange={setCount} />
-            <AppText variant="caption" tone="textMuted">
-              Any day counts. The streak is measured in whole weeks that hit the target.
-            </AppText>
-          </>
-        ) : null}
-        {freqType === 'daily' ? (
-          <AppText variant="caption" tone="textMuted">
-            Expected every day from the start date onward.
-          </AppText>
-        ) : null}
         <AppText variant="caption" tone="textSecondary">
           {frequencyLabel(frequency)}
         </AppText>
-      </Card>
-
-      <Card style={styles.card}>
         <AlarmEditor
           value={alarm}
           onChange={setAlarm}
           frequency={frequency}
-          habitName={name}
-          habitNotes={notes}
           habitIcon={icon}
-          habitColor={color}
+          habitColor={accent}
         />
       </Card>
 
       <Card style={styles.card}>
-        <AppText variant="heading">Look</AppText>
+        <CategoryPicker value={category} onChange={setCategory} color={accent} />
         <ColorSwatches value={color} onChange={setColor} />
-        <IconPicker value={icon} color={color} onChange={setIcon} />
+        {lookIncomplete ? (
+          <View style={[styles.hintBox, { backgroundColor: colors.recessed }]}>
+            <AppText variant="caption" tone="textMuted">
+              Pick a category and a color to finish
+            </AppText>
+          </View>
+        ) : null}
       </Card>
 
       {error ? (
@@ -156,6 +157,7 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
         onPress={submit}
         fullWidth
         icon="checkmark"
+        disabled={lookIncomplete}
         style={{ backgroundColor: colors.primary }}
       />
     </View>
@@ -164,5 +166,11 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
 
 const styles = StyleSheet.create({
   wrapper: { gap: spacing.lg },
-  card: { gap: spacing.md }
+  card: { gap: spacing.md },
+  hintBox: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: 8
+  }
 });

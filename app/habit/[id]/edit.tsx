@@ -6,6 +6,7 @@ import { EmptyState } from '../../../src/components/ui/EmptyState';
 import { Screen } from '../../../src/components/ui/Screen';
 import { useHabit } from '../../../src/hooks/useHabits';
 import { useHabitStore } from '../../../src/store/useHabitStore';
+import { showToast } from '../../../src/store/useToastStore';
 import { normalizeAlarm } from '../../../src/utils/alarm';
 
 export default function EditHabitScreen() {
@@ -36,7 +37,7 @@ export default function EditHabitScreen() {
   }
 
   return (
-    <Screen bottomInset={24}>
+    <Screen backdrop="detail" bottomInset={24}>
       <ModalHeader title="Edit habit" meta={habit.name} onClose={returnToHabit} />
       <HabitForm
         initial={habit}
@@ -51,6 +52,7 @@ export default function EditHabitScreen() {
             frequency: input.frequency,
             alarm: normalizeAlarm(input.alarm)
           });
+          showToast('Changes saved', 'success');
           returnToHabit();
         }}
       />

@@ -1,9 +1,9 @@
 import {
-  BricolageGrotesque_400Regular,
-  BricolageGrotesque_500Medium,
-  BricolageGrotesque_600SemiBold,
-  BricolageGrotesque_700Bold
-} from '@expo-google-fonts/bricolage-grotesque';
+  PlusJakartaSans_400Regular,
+  PlusJakartaSans_500Medium,
+  PlusJakartaSans_600SemiBold,
+  PlusJakartaSans_700Bold
+} from '@expo-google-fonts/plus-jakarta-sans';
 import { Stack } from 'expo-router';
 import { BlurTargetView } from 'expo-blur';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,22 +14,29 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { LoadingState } from '../src/components/ui/LoadingState';
+import { ToastHost } from '../src/components/ui/ToastHost';
 import { AppBackdrop } from '../src/components/ui/AppBackdrop';
 import { GlassBlurTargetContext } from '../src/components/ui/GlassSurface';
 import { useHabitStore } from '../src/store/useHabitStore';
 import { usePrefsStore } from '../src/store/usePrefsStore';
 import { useAlarmResponses } from '../src/hooks/useAlarmResponses';
 import { useAlarmSync } from '../src/hooks/useAlarmSync';
+import { useReducedMotion } from '../src/hooks/useReducedMotion';
 import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+export const unstable_settings = {
+  anchor: '(tabs)'
+};
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    BricolageGrotesque_400Regular,
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_700Bold
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold
   });
   const [hydrated, setHydrated] = useState(false);
   const hydrateHabits = useHabitStore((state) => state.hydrate);
@@ -61,12 +68,12 @@ export default function RootLayout() {
 }
 
 function BootingScreen() {
-  const { colors } = useTheme();
-  return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  return <LoadingState />;
 }
 
 function RootNavigator() {
   const { colors, mode } = useTheme();
+  const reducedMotion = useReducedMotion();
   const blurTargetRef = useRef<ComponentRef<typeof View>>(null);
   useAlarmSync();
   useAlarmResponses();
@@ -85,16 +92,33 @@ function RootNavigator() {
         <Stack
           screenOptions={{
             headerShown: false,
-            contentStyle: { backgroundColor: colors.bg }
+            contentStyle: { backgroundColor: colors.bg },
+            animation: reducedMotion ? ('fade' as const) : ('fade_from_bottom' as const),
+            animationDuration: reducedMotion ? 1 : 280
           }}
         >
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="habit/new" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            name="habit/new"
+            options={{
+              presentation: 'modal',
+              animation: reducedMotion ? ('fade' as const) : ('slide_from_bottom' as const),
+              animationDuration: reducedMotion ? 1 : 280
+            }}
+          />
           <Stack.Screen name="habit/[id]/index" />
-          <Stack.Screen name="habit/[id]/edit" options={{ presentation: 'modal' }} />
+          <Stack.Screen
+            name="habit/[id]/edit"
+            options={{
+              presentation: 'modal',
+              animation: reducedMotion ? ('fade' as const) : ('slide_from_bottom' as const),
+              animationDuration: reducedMotion ? 1 : 280
+            }}
+          />
           <Stack.Screen name="alarm/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="+not-found" />
         </Stack>
+        <ToastHost />
       </View>
     </GlassBlurTargetContext.Provider>
   );

@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import { radius, spacing } from '../../theme/tokens';
 import { AppText } from './AppText';
-import { GlassSurface } from './GlassSurface';
 import { IconButton } from './IconButton';
+import { NeumorphicSurface } from './NeumorphicSurface';
 
 export interface StepperProps {
   value: number;
@@ -19,11 +19,11 @@ export function Stepper({ value, onChange, min = 1, max = 7, suffix }: StepperPr
   };
 
   return (
-    <GlassSurface tone="elevated" style={styles.wrapper}>
+    <NeumorphicSurface variant="recessed" radiusSize={radius.md} style={styles.wrapper}>
       <IconButton
         icon="remove"
         label="Decrease"
-        size={34}
+        size={36}
         disabled={value <= min}
         onPress={() => step(Math.max(min, value - 1))}
       />
@@ -38,11 +38,11 @@ export function Stepper({ value, onChange, min = 1, max = 7, suffix }: StepperPr
       <IconButton
         icon="add"
         label="Increase"
-        size={34}
+        size={36}
         disabled={value >= max}
         onPress={() => step(Math.min(max, value + 1))}
       />
-    </GlassSurface>
+    </NeumorphicSurface>
   );
 }
 
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: spacing.xs + 2,
-    borderRadius: radius.md,
+    borderRadius: radius.md
   },
   value: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs }
 });

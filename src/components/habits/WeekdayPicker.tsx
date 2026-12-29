@@ -33,11 +33,27 @@ export function WeekdayPicker({ value, onChange, weekStartsOn = 1 }: WeekdayPick
             onPress={() => toggle(day)}
             style={({ pressed }) => [
               styles.day,
-              {
-                backgroundColor: selected ? colors.primary : colors.elevated,
-                borderColor: selected ? colors.primary : colors.border,
-                opacity: pressed ? 0.8 : 1
-              }
+              selected
+                ? {
+                    backgroundColor: colors.primary,
+                    borderTopColor: colors.primary,
+                    borderLeftColor: colors.primary,
+                    borderBottomColor: colors.primaryDeep,
+                    borderRightColor: colors.primaryDeep,
+                    shadowColor: colors.primary,
+                    shadowOpacity: 0.22,
+                    shadowRadius: 6,
+                    shadowOffset: { width: 0, height: 2 },
+                    elevation: 2
+                  }
+                : {
+                    backgroundColor: colors.recessed,
+                    borderTopColor: colors.shadowEdge,
+                    borderLeftColor: colors.shadowEdge,
+                    borderBottomColor: colors.highlightEdge,
+                    borderRightColor: colors.highlightEdge
+                  },
+              { opacity: pressed ? 0.82 : 1 }
             ]}
           >
             <AppText variant="label" style={{ color: selected ? colors.onPrimary : colors.textSecondary }}>
@@ -52,5 +68,12 @@ export function WeekdayPicker({ value, onChange, weekStartsOn = 1 }: WeekdayPick
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 6, justifyContent: 'space-between' },
-  day: { flex: 1, height: 38, borderRadius: radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' }
+  day: {
+    flex: 1,
+    height: 40,
+    borderRadius: radius.sm + 2,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center'
+  }
 });

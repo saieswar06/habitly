@@ -64,6 +64,21 @@ export function isBuiltInCategory(value: string): value is BuiltInCategory {
   return (CATEGORIES as readonly string[]).includes(value);
 }
 
+// Icons shown next to category names; custom categories pick one at creation.
+
+export const CATEGORY_ICONS: Record<BuiltInCategory, HabitIcon> = {
+  fitness: 'barbell',
+  nutrition: 'cafe',
+  sleep: 'bed',
+  learning: 'book',
+  mindfulness: 'leaf',
+  productivity: 'timer',
+  finance: 'cash',
+  creative: 'brush',
+  social: 'people',
+  health: 'heart'
+};
+
 export const HABIT_ICONS = [
   'flame',
   'barbell',
@@ -88,6 +103,26 @@ export const HABIT_ICONS = [
 ] as const;
 
 export type HabitIcon = (typeof HABIT_ICONS)[number];
+
+// Icon picker categories — each entry maps to an Ionicons glyph name.
+export const HABIT_ICON_CATEGORIES: { label: string; icons: HabitIcon[] }[] = [
+  {
+    label: 'Health & Fitness',
+    icons: ['barbell', 'walk', 'bicycle', 'water', 'heart', 'flame']
+  },
+  {
+    label: 'Learning & Productivity',
+    icons: ['book', 'code-slash', 'timer', 'cash', 'globe', 'sparkles']
+  },
+  {
+    label: 'Lifestyle & Mindfulness',
+    icons: ['moon', 'bed', 'cafe', 'brush', 'musical-notes', 'leaf']
+  },
+  {
+    label: 'Social & Personal',
+    icons: ['people', 'heart', 'sparkles', 'checkmark-circle']
+  }
+];
 
 export interface Habit {
   id: string;
@@ -122,13 +157,24 @@ export interface HabitInput {
   startDate?: DateKey;
 }
 
-export type ThemePreference = 'dark' | 'light' | 'system';
+export interface CustomCategoryEntry {
+  label: string;
+  icon: HabitIcon;
+}
+
+export type ThemePreference = 'dark' | 'light';
+export type ThemeStylePreference = 
+  | 'cherry-cola'
+  | 'glacier-blue'
+  | 'pistachio'
+  | 'lavender';
 
 export interface Preferences {
   displayName: string;
   theme: ThemePreference;
+  themeStyle: ThemeStylePreference;
   weekStartsOn: Weekday;
-  customCategories: string[];
+  customCategories: CustomCategoryEntry[];
   defaultAlarmSound: AlarmSoundId;
   customAlarmSound: CustomAlarmSound | null;
 }

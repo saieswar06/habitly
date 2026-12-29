@@ -1,16 +1,18 @@
+import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fonts, radius, spacing } from '../../theme/tokens';
 import { AppText } from './AppText';
-import { GlassSurface } from './GlassSurface';
+import { NeumorphicSurface } from './NeumorphicSurface';
 
 export interface FieldProps extends TextInputProps {
   label?: string;
   hint?: string;
 }
 
-export function Field({ label, hint, style, ...rest }: FieldProps) {
+export function Field({ label, hint, style, onFocus, onBlur, ...rest }: FieldProps) {
   const { colors } = useTheme();
+  const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.wrapper}>
@@ -19,13 +21,28 @@ export function Field({ label, hint, style, ...rest }: FieldProps) {
           {label}
         </AppText>
       ) : null}
-      <GlassSurface tone="elevated" style={styles.inputShell}>
+      <NeumorphicSurface
+        variant="recessed"
+        radiusSize={radius.md}
+        selected={focused}
+        accentColor={colors.primary}
+        style={styles.inputShell}
+      >
         <TextInput
           {...rest}
           placeholderTextColor={colors.textMuted}
+          selectionColor={colors.primary}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
           style={[styles.input, { color: colors.textPrimary }, style]}
         />
-      </GlassSurface>
+      </NeumorphicSurface>
       {hint ? (
         <AppText variant="caption" tone="textMuted">
           {hint}

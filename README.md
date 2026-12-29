@@ -12,7 +12,7 @@ A premium, offline-first habit tracker for iOS, Android and web built with Expo 
 | Persistence | `@react-native-async-storage/async-storage` |
 | Charts | `react-native-svg` (no chart library) |
 | Notifications and alarms | `expo-notifications` fallback plus the local `habitly-alarm` native module |
-| Fonts | Roboto via `@expo-google-fonts/roboto` |
+| Fonts | Bricolage Grotesque via `@expo-google-fonts/bricolage-grotesque` |
 | Tests | Vitest over the pure `src/utils/*` domain logic |
 
 ## Commands
@@ -95,13 +95,14 @@ Nothing leaves the device and there is no account. `src/db/storage.ts` is the on
 
 ## Design system
 
-Spotify-inspired green accents on charcoal surfaces, with frosted glass cards, fine highlight borders, and rounded corners. Subtle ambient gradients behind each screen make the translucency visible without reducing text contrast. Tokens in `src/theme/tokens.ts`:
+Organic Neumorphism 2.0 combines soft raised/recessed surfaces, restrained frosted glass and warm wellness colours. Tokens in `src/theme/tokens.ts`:
 
-- Dark: `#121212` background, `#181818` card, `#1DB954` primary
-- Light: `#F7F7F7` background, `#FFFFFF` card, `#1DB954` primary
+- Light: warm `#EEF1E9` background, cream `#F7F5ED` cards, forest `#315C49` primary
+- Dark: deep charcoal `#151B18` background, elevated moss cards, muted sage primary
 - Shared status colours: green success, amber warning, red error
-- A restrained 10-colour habit palette, softened 8–26px card radii, 4–36px spacing scale
-- Roboto typography throughout, with a floating icon-and-label bottom dock and central create action inspired by familiar social-app navigation
+- A restrained 10-colour habit palette, 10–28px radii, 4–36px spacing, and dual-direction shadow tokens
+- Bricolage Grotesque typography throughout, with a floating neumorphic dock and central create action
+- Raised, recessed, floating and glass surface variants are reusable across cards, controls and dialogs
 
 Completion has three distinct treatments, so "done" never has to compete with "brand colour":
 
@@ -151,7 +152,7 @@ UI components are intentionally not unit-tested; they are thin wrappers over the
 
 ## Notes
 
-- Icons are generated, not hand-exported: `npm run icons` runs `scripts/generate-icons.mjs`, a dependency-free Node script (its own PNG encoder on top of `zlib`) that renders `icon.png` (1024, full-bleed), `adaptive-icon.png` (1024, transparent foreground), `splash-icon.png` (512) and `favicon.png` (48) — green `#1DB954 → #15883E` backdrop with a dark check. Re-run it after changing the primary colour, then rebuild.
+- Icons are generated, not hand-exported: `npm run icons` runs `scripts/generate-icons.mjs`, a dependency-free Node script (its own PNG encoder on top of `zlib`) that renders `icon.png` (1024, full-bleed), `adaptive-icon.png` (1024, transparent foreground), `splash-icon.png` (512) and `favicon.png` (48) — forest `#315C49 → #A8BDA9` backdrop with a cream check. Re-run it after changing the primary colour, then rebuild.
 - Alarm tones are generated the same way: `npm run sounds` runs `scripts/generate-sounds.mjs`, its own synthesizer and 16-bit PCM/WAV encoder (no samples, no dependencies), writing `alarm_classic`, `alarm_chime`, `alarm_pulse` and `alarm_sunrise` into `assets/sounds/`. Re-run it after changing a melody, then rebuild the native app — notification sounds are read from `res/raw`/the app bundle, so a JS reload is not enough.
 - Web export uses Metro with `output: "single"`, so `npm run build:web` produces a static bundle in `dist/` that can be hosted on any static host.
 - `npx expo install --check` reports two advisory version drifts: `@react-native-async-storage/async-storage@3.1.1` (SDK expects 2.2.0) and `react-native-svg@15.16.2` (expects 15.16.0). Both are deliberately kept — the storage layer calls the v3 `removeMany` API in `src/db/storage.ts`, so downgrading would break it; the svg patch is newer than the SDK baseline and unchanged in behaviour.

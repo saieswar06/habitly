@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { Animated, Pressable, StyleSheet } from 'react-native';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useTheme } from '../../theme/ThemeProvider';
-import { GlassSurface } from './GlassSurface';
 import { Icon } from './Icon';
+import { NeumorphicSurface } from './NeumorphicSurface';
 
 export interface IconButtonProps {
   icon: string;
@@ -14,26 +16,41 @@ export interface IconButtonProps {
 
 export function IconButton({ icon, onPress, label, size = 40, color, disabled = false }: IconButtonProps) {
   const { colors } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [scale] = useState(() => new Animated.Value(1));
+
+  const animateTo = (value: number): void => {
+    if (reducedMotion) return;
+    Animated.spring(scale, {
+      toValue: value,
+      useNativeDriver: true,
+      speed: 30,
+      bounciness: 4
+    }).start();
+  };
 
   return (
-    <GlassSurface tone="elevated" style={[styles.surface, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onPress}
-        hitSlop={8}
-        style={({ pressed }) => [
-          styles.button,
-          {
-            opacity: pressed ? 0.7 : disabled ? 0.4 : 1
-          }
-        ]}
+    <Animated.View style={{ transform: [{ scale }], opacity: disabled ? 0.42 : 1 }}>
+      <NeumorphicSurface
+        variant="raised"
+        radiusSize={size / 2}
+        style={[styles.surface, { width: size, height: size, borderRadius: size / 2 }]}
       >
-        <Icon name={icon} size={Math.round(size * 0.45)} color={color ?? colors.textPrimary} />
-      </Pressable>
-    </GlassSurface>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={onPress}
+          onPressIn={() => animateTo(0.92)}
+          onPressOut={() => animateTo(1)}
+          hitSlop={8}
+          style={({ pressed }) => [styles.button, { opacity: pressed ? 0.78 : 1 }]}
+        >
+          <Icon name={icon} size={Math.round(size * 0.46)} color={color ?? colors.textPrimary} />
+        </Pressable>
+      </NeumorphicSurface>
+    </Animated.View>
   );
 }
 

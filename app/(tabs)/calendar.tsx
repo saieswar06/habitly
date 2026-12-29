@@ -65,7 +65,7 @@ export default function CalendarScreen() {
   };
 
   return (
-    <Screen>
+    <Screen backdrop="calendar">
       <View style={styles.header}>
         <AppText variant="display">Calendar</AppText>
         <AppText variant="caption" tone="textMuted">
@@ -78,14 +78,18 @@ export default function CalendarScreen() {
           <IconButton
             icon="chevron-back"
             label="Previous month"
+            size={38}
             onPress={() => {
               setCursor((current) => shiftMonth(current.year, current.month, -1));
             }}
           />
-          <AppText variant="heading">{formatMonthYear(cursor.year, cursor.month)}</AppText>
+          <View style={styles.monthCenter}>
+            <AppText variant="heading">{formatMonthYear(cursor.year, cursor.month)}</AppText>
+          </View>
           <IconButton
             icon="chevron-forward"
             label="Next month"
+            size={38}
             onPress={() => {
               setCursor((current) => shiftMonth(current.year, current.month, 1));
             }}
@@ -103,9 +107,10 @@ export default function CalendarScreen() {
         />
 
         <View style={styles.footerRow}>
+          <CalendarLegend />
           <Button
             label="Today"
-            variant="ghost"
+            variant="secondary"
             icon="locate-outline"
             compact
             onPress={() => {
@@ -115,8 +120,6 @@ export default function CalendarScreen() {
             }}
           />
         </View>
-
-        <CalendarLegend />
       </Card>
 
       <View style={styles.section}>
@@ -156,8 +159,9 @@ export default function CalendarScreen() {
 const styles = StyleSheet.create({
   header: { gap: 4 },
   card: { gap: spacing.md },
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  monthCenter: { flex: 1, alignItems: 'center' },
+  footerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
   section: { gap: spacing.md },
-  list: { gap: spacing.sm }
+  list: { gap: spacing.sm + 2 }
 });
