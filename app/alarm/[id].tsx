@@ -14,11 +14,11 @@ import { dismissNativeAlarm, snoozeNativeAlarm } from '../../src/services/native
 import { useHabitStore } from '../../src/store/useHabitStore';
 import { useTheme } from '../../src/theme/ThemeProvider';
 import { completionId } from '../../src/types';
-import { readableForeground, withAlpha } from '../../src/utils/color';
+import { withAlpha } from '../../src/utils/color';
 import { formatAlarmTime } from '../../src/utils/alarm';
 
 const SWIPE_TRIGGER = 88;
-const KNOB_SIZE = 64;
+const KNOB_SIZE = 60;
 const TRACK_PADDING = 10;
 const SNOOZE_MINUTES = 5;
 
@@ -49,7 +49,6 @@ export default function RingingAlarmScreen() {
   }, [alarmId, complete, doneToday, habit, router, today, toggleCompletion]);
 
   const accent = habit?.color ?? colors.primary;
-  const onAccent = readableForeground(accent);
 
   const dismiss = (): void => {
     if (alarmId) dismissNativeAlarm(alarmId);
@@ -173,17 +172,25 @@ export default function RingingAlarmScreen() {
             <Icon name={habit.icon} size={34} color={accent} />
           </NeumorphicSurface>
         </Animated.View>
-        <AppText variant="caption" tone="textMuted" style={styles.eyebrow}>
+        <AppText variant="caption" style={styles.eyebrow}>
           HABITLY ALARM
         </AppText>
         <AppText variant="display" style={styles.time}>
           {time ? formatAlarmTime(time) : 'Alarm'}
         </AppText>
-        <AppText variant="title" style={styles.title}>
-          {habit.name}
-        </AppText>
+        <View
+          style={[
+            styles.habitBadge,
+            { backgroundColor: withAlpha(accent, 0.22), borderColor: withAlpha(accent, 0.55) }
+          ]}
+        >
+          <View style={[styles.habitDot, { backgroundColor: accent }]} />
+          <AppText variant="title" numberOfLines={2} style={styles.title}>
+            {habit.name}
+          </AppText>
+        </View>
         {habit.notes ? (
-          <AppText variant="body" tone="textSecondary" style={styles.notes}>
+          <AppText variant="body" style={styles.notes}>
             {habit.notes}
           </AppText>
         ) : null}
@@ -193,7 +200,7 @@ export default function RingingAlarmScreen() {
             onLayout={onTrackLayout}
             style={[
               styles.swipeSurface,
-              { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.18)' }
+              { backgroundColor: 'rgba(255,255,255,0.12)', borderColor: 'rgba(255,255,255,0.2)' }
             ]}
             {...swipeResponder.panHandlers}
           >
@@ -210,7 +217,7 @@ export default function RingingAlarmScreen() {
               style={[
                 StyleSheet.absoluteFill,
                 styles.swipeTint,
-                { backgroundColor: withAlpha(accent, 0.32), opacity: doneTintOpacity }
+                { backgroundColor: withAlpha(accent, 0.34), opacity: doneTintOpacity }
               ]}
             />
 
@@ -223,28 +230,34 @@ export default function RingingAlarmScreen() {
 
             <Animated.View style={[styles.sideHint, { opacity: doneHintOpacity }]}>
               <Icon name="checkmark-circle-outline" size={20} color={accent} />
-              <AppText variant="caption" style={[styles.sideLabel, { color: '#FFFFFF' }]}>
+              <AppText variant="caption" style={styles.sideLabel}>
                 {doneToday ? 'Stop' : 'Done'}
               </AppText>
             </Animated.View>
 
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.knob, { transform: [{ translateX: swipeX }] }]}
-            >
-              <NeumorphicSurface
-                variant="raised"
-                radiusSize={999}
-                style={[styles.knobSurface, { backgroundColor: accent }]}
+            <View pointerEvents="none" style={styles.knobOverlay}>
+              <Animated.View
+                style={[styles.knob, { transform: [{ translateX: swipeX }] }]}
               >
-                <Icon name="swap-horizontal" size={26} color={onAccent} />
-              </NeumorphicSurface>
-            </Animated.View>
+                <View
+                  style={[
+                    styles.knobBall,
+                    {
+                      backgroundColor: '#FFFFFF',
+                      borderColor: withAlpha(accent, 0.35),
+                      shadowColor: accent
+                    }
+                  ]}
+                >
+                  <View style={[styles.knobCore, { backgroundColor: accent }]} />
+                </View>
+              </Animated.View>
+            </View>
           </View>
           <AppText variant="caption" style={styles.swipeHint}>
             {doneToday
-              ? `Slide left to snooze ${SNOOZE_MINUTES}m · right to stop`
-              : `Slide left to snooze ${SNOOZE_MINUTES}m · right for done`}
+              ? `Slide ball left to snooze ${SNOOZE_MINUTES}m · right to stop`
+              : `Slide ball left to snooze ${SNOOZE_MINUTES}m · right for done`}
           </AppText>
         </View>
       </View>
@@ -255,42 +268,67 @@ export default function RingingAlarmScreen() {
 const styles = StyleSheet.create({
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
   iconWrap: { width: 76, height: 76, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { letterSpacing: 2 },
-  time: { fontVariant: ['tabular-nums'] },
-  title: { textAlign: 'center' },
-  notes: { textAlign: 'center' },
+  eyebrow: { letterSpacing: 2, color: 'rgba(255,255,255,0.65)' },
+  time: { fontVariant: ['tabular-nums'], color: '#FFFFFF' },
+  habitBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    maxWidth: '92%'
+  },
+  habitDot: { width: 10, height: 10, borderRadius: 5 },
+  title: { textAlign: 'center', color: '#FFFFFF', flexShrink: 1 },
+  notes: { textAlign: 'center', color: 'rgba(255,255,255,0.78)', maxWidth: 300 },
   swipeArea: { width: '100%', alignItems: 'center', marginTop: 22, gap: 12 },
   swipeSurface: {
     width: '100%',
     maxWidth: 340,
-    height: 84,
+    height: 82,
     borderRadius: 999,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 22,
+    paddingHorizontal: 24,
     overflow: 'hidden'
   },
   swipeTint: { borderRadius: 999 },
   sideHint: { alignItems: 'center', justifyContent: 'center', gap: 2, minWidth: 52 },
   sideLabel: { color: '#FFFFFF', fontSize: 11, letterSpacing: 0.2 },
-  knob: {
+  knobOverlay: {
     position: 'absolute',
-    left: '50%',
-    top: TRACK_PADDING,
-    marginLeft: -(KNOB_SIZE / 2)
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
-  knobSurface: {
+  knob: {
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  knobBall: {
     width: KNOB_SIZE,
     height: KNOB_SIZE,
-    borderRadius: 999,
+    borderRadius: KNOB_SIZE / 2,
+    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
+    shadowOpacity: 0.55,
+    shadowRadius: 14,
     shadowOffset: { width: 0, height: 4 },
-    elevation: 5
+    elevation: 8
+  },
+  knobCore: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    opacity: 0.9
   },
   swipeHint: { textAlign: 'center', color: 'rgba(255,255,255,0.72)' }
 });
