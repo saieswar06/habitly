@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Alarm, Category, Frequency, Habit, HabitIcon, HabitInput, Weekday } from '../../types';
 import { CATEGORY_ICONS, isBuiltInCategory } from '../../types';
 import { usePrefsStore } from '../../store/usePrefsStore';
+import { showToast } from '../../store/useToastStore';
 import { useTheme } from '../../theme/ThemeProvider';
 import { spacing } from '../../theme/tokens';
 import { frequencyLabel } from '../../utils/frequency';
@@ -64,19 +65,27 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
 
   const submit = (): void => {
     if (name.trim().length === 0) {
-      setError('Give the habit a name.');
+      const message = 'Give the habit a name.';
+      setError(message);
+      showToast(message, 'error');
       return;
     }
     if (freqType === 'weekdays' && days.length === 0) {
-      setError('Pick at least one day of the week.');
+      const message = 'Pick at least one day of the week.';
+      setError(message);
+      showToast(message, 'error');
       return;
     }
     if (category === null) {
-      setError('Pick a category for this habit.');
+      const message = 'Pick a category for this habit.';
+      setError(message);
+      showToast(message, 'error');
       return;
     }
     if (color === null) {
-      setError('Pick a color for this habit.');
+      const message = 'Pick a color for this habit.';
+      setError(message);
+      showToast(message, 'error');
       return;
     }
     setError(null);
@@ -135,8 +144,21 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
       </Card>
 
       <Card style={styles.card}>
-        <CategoryPicker value={category} onChange={setCategory} color={accent} />
-        <ColorSwatches value={color} onChange={setColor} />
+        <CategoryPicker
+          value={category}
+          onChange={(value) => {
+            setCategory(value);
+            setError(null);
+          }}
+          color={accent}
+        />
+        <ColorSwatches
+          value={color}
+          onChange={(value) => {
+            setColor(value);
+            setError(null);
+          }}
+        />
         {lookIncomplete ? (
           <View style={[styles.hintBox, { backgroundColor: colors.recessed }]}>
             <AppText variant="caption" tone="textMuted">
@@ -157,7 +179,6 @@ export function HabitForm({ initial, submitLabel, onSubmit }: HabitFormProps) {
         onPress={submit}
         fullWidth
         icon="checkmark"
-        disabled={lookIncomplete}
         style={{ backgroundColor: colors.primary }}
       />
     </View>
